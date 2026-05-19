@@ -1,0 +1,103 @@
+# =============================================================
+# TicketFlow — fichiers a exclure du transfert vers le serveur
+#
+# Usage avec rsync :
+#   rsync -avz --exclude-from=.rsync-exclude \
+#         ./projet_devis2_ticket/ \
+#         user@192.168.1.142:/path/to/deployment/
+#
+# Pour transfert manuel (zip) : exclure ces memes patterns.
+# =============================================================
+
+# ---- Dependances Node (reinstallees sur le serveur via Docker) ----
+**/node_modules/
+**/node_modules
+node_modules/
+
+# ---- Builds & artefacts (regeneres lors du docker compose build) ----
+**/.next/
+**/dist/
+**/build/
+**/out/
+.next/
+dist/
+build/
+
+# ---- Prisma : client genere (Docker fera prisma generate) ----
+**/generated/
+**/prisma/generated/
+backend/generated/
+
+# ---- Caches TypeScript ----
+**/tsconfig.tsbuildinfo
+**/*.tsbuildinfo
+**/.tsbuildcache/
+
+# ---- Fichiers d'environnement / secrets (NE JAMAIS transferer) ----
+.env
+.env.local
+.env.*.local
+.env.development
+.env.test
+.env.production
+**/.env
+**/.env.local
+**/.env.*.local
+
+# ---- Logs runtime (specifiques a la machine de dev) ----
+**/runtime-logs/
+**/*.log
+**/logs/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ---- Git ----
+.git/
+.gitignore.local
+
+# ---- IDE / Editeurs ----
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# ---- Tests, coverage, fichiers temporaires ----
+coverage/
+.nyc_output/
+**/__tests__/__snapshots__/
+*.pid
+*.seed
+*.pid.lock
+
+# ---- Archives diverses (anciens backups, exports) ----
+*.zip
+*.tar.gz
+*.tgz
+*.rar
+
+# ---- Fichiers systeme OS ----
+.AppleDouble
+.LSOverride
+Icon?
+ehthumbs.db
+Desktop.ini
+
+# ---- Volumes Docker (pas pertinents pour le code source) ----
+postgres-data/
+mailpit-data/
+docker-volumes/
+
+# ---- Documentation locale et brouillons ----
+NOTES.md
+TODO-perso.md
+*.draft.md
+
+# ---- Fichiers volumineux qui n ont rien a faire sur le serveur ----
+*.iso
+*.dmg
+*.exe
+*.msi

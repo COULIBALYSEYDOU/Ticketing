@@ -1,0 +1,13 @@
+# Fichiers à NE PAS copier dans l'image Docker
+node_modules
+.next
+.env
+.env.*
+*.log
+.git
+.gitignore
+.idea
+.vscode
+Dockerfile
+.dockerignore
+tsconfig.tsbuildinfo

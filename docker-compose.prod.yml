@@ -1,0 +1,92 @@
+# =====================================================
+# TicketFlow — Stack de PRODUCTION
+# Lancement : docker compose -f docker-compose.prod.yml up -d --build
+# Arret    : docker compose -f docker-compose.prod.yml down
+# Logs     : docker compose -f docker-compose.prod.yml logs -f
+# =====================================================
+
+services:
+  # ---- Base de donnees PostgreSQL ----
+  postgres:
+    image: postgres:16-alpine
+    container_name: ticketflow-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ticket_platform}
+      POSTGRES_USER: ${POSTGRES_USER:-ticket_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ticket_pass}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ticket_user} -d ${POSTGRES_DB:-ticket_platform}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    # Pas de "ports:" expose au host en prod — la BDD reste interne au reseau Docker.
+    networks:
+      - ticketflow
+
+  # ---- Backend NestJS ----
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: ticketflow-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      # BDD : utilise le hostname Docker "postgres" (DNS interne)
+      DATABASE_URL: postgresql://${POSTGRES_USER:-ticket_user}:${POSTGRES_PASSWORD:-ticket_pass}@postgres:5432/${POSTGRES_DB:-ticket_platform}?schema=public
+      PORT: 3001
+      JWT_SECRET: ${JWT_SECRET}
+      # SMTP (optionnel : si vide, l'app log les mails au lieu de les envoyer)
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-TicketFlow <noreply@ticketflow.local>}
+      MAIL_NOTIFY_TO: ${MAIL_NOTIFY_TO:-}
+      # Sonde SLA (cron)
+      SLA_CRON_ENABLED: ${SLA_CRON_ENABLED:-true}
+      SLA_CRON_LIMIT: ${SLA_CRON_LIMIT:-50}
+      SLA_CRON_WARNING_MINUTES: ${SLA_CRON_WARNING_MINUTES:-120}
+    # Pas de "ports:" expose au host — le backend n'est joignable que par le frontend.
+    networks:
+      - ticketflow
+
+  # ---- Frontend Next.js ----
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: ticketflow-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      NODE_ENV: production
+      # URL utilisee cote serveur Next.js pour parler au backend (DNS Docker interne)
+      API_BASE_URL: http://backend:3001/api
+      # URL "publique" — utilisee uniquement par les rares appels cote client direct.
+      # Pour un acces interne, on laisse / (URL relative) : le frontend Next.js sert lui-meme /api/*.
+      NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-/api}
+      # Chatbot IA — Anthropic Claude
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    ports:
+      # SEUL port expose au host : le frontend, port 3000.
+      # Toute l'equipe accede via http://<IP-de-la-VM>:3000
+      - "3000:3000"
+    networks:
+      - ticketflow
+
+volumes:
+  postgres-data:
+    name: ticketflow-postgres-data
+
+networks:
+  ticketflow:
+    name: ticketflow-net
+    driver: bridge

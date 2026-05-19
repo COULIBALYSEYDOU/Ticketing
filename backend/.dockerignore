@@ -1,0 +1,14 @@
+# Fichiers à NE PAS copier dans l'image Docker (gain de temps + sécurité)
+node_modules
+dist
+.env
+.env.*
+*.log
+runtime-logs
+generated
+.git
+.gitignore
+.idea
+.vscode
+Dockerfile
+.dockerignore

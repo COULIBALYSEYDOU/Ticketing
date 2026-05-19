@@ -1,0 +1,92 @@
+# =====================================================
+# TicketFlow — .gitignore
+# =====================================================
+
+# ---- Dependances Node ----
+node_modules/
+**/node_modules/
+
+# ---- Builds & artefacts (regeneres par Docker) ----
+.next/
+**/.next/
+dist/
+**/dist/
+build/
+**/build/
+out/
+**/out/
+
+# ---- Prisma client genere ----
+backend/generated/
+**/generated/prisma/
+
+# ---- Caches TypeScript ----
+*.tsbuildinfo
+**/*.tsbuildinfo
+.tsbuildcache/
+
+# ---- Variables d'environnement (SECRETS) ----
+.env
+.env.local
+.env.*.local
+.env.development
+.env.production
+.env.test
+**/.env
+**/.env.local
+**/.env.*.local
+# On garde les exemples (sans secrets)
+!.env.example
+!.env.production.example
+!**/.env.example
+
+# ---- Logs ----
+*.log
+**/*.log
+logs/
+**/logs/
+runtime-logs/
+**/runtime-logs/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ---- Tests / Coverage ----
+coverage/
+.nyc_output/
+**/__snapshots__/
+
+# ---- IDE / Editeurs ----
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ---- OS ----
+.DS_Store
+Thumbs.db
+desktop.ini
+ehthumbs.db
+
+# ---- Volumes Docker locaux ----
+postgres-data/
+mailpit-data/
+docker-volumes/
+
+# ---- Archives et exports locaux ----
+*.zip
+*.tar.gz
+*.tgz
+*.rar
+
+# ---- Notes / brouillons locaux ----
+NOTES.md
+TODO-perso.md
+*.draft.md
+
+# ---- Certificats / cles privees (DOUBLE securite) ----
+*.pem
+*.key
+*.p12
+*.pfx

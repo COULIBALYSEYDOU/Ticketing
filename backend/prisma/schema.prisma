@@ -1,0 +1,168 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  CLIENT
+  COMMERCIAL
+  ENGINEER
+  SUPER_ADMIN
+}
+
+enum TicketPriority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  PENDING_CUSTOMER
+  ESCALATED
+  CLOSED
+}
+
+enum IncidentImpact {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum IncidentUrgency {
+  LOW
+  MEDIUM
+  URGENT
+}
+
+enum ContractPriority {
+  P1
+  P2
+  P3
+}
+
+enum MaintenanceType {
+  PREVENTIVE
+  CURATIVE
+}
+
+enum MaintenanceStatus {
+  PLANNED
+  IN_PROGRESS
+  DONE
+}
+
+model User {
+  id        String   @id @default(uuid())
+  fullName  String
+  email     String   @unique
+  password  String
+  role      UserRole
+  /** Compte portail rattache a un client catalogue (role CLIENT). */
+  clientId  String?
+  client    Client?  @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  refreshTokens RefreshToken[]
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Client {
+  id        String      @id @default(uuid())
+  name      String
+  email     String?
+  phone     String?
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  portalUsers User[]
+  equipments Equipment[]
+  contracts Contract[]
+  tickets   Ticket[]
+}
+
+model Equipment {
+  id           String    @id @default(uuid())
+  serialNumber String    @unique
+  label        String?
+  clientId     String
+  client       Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  tickets      Ticket[]
+}
+
+model Contract {
+  id             String   @id @default(uuid())
+  contractNumber String   @unique
+  clientId       String
+  client         Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  validFrom      DateTime
+  validTo        DateTime
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model Ticket {
+  id                 String         @id @default(uuid())
+  title              String
+  description        String
+  priority           TicketPriority
+  impact             IncidentImpact   @default(MEDIUM)
+  urgency            IncidentUrgency  @default(MEDIUM)
+  contractPriority   ContractPriority @default(P2)
+  status             TicketStatus   @default(OPEN)
+  gtiDueAt           DateTime?
+  slaDueAt           DateTime?
+  ackAt              DateTime?
+  resolvedAt         DateTime?
+  clientId           String
+  equipmentId        String?
+  assignedEngineerId String?
+  client             Client         @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  equipment          Equipment?     @relation(fields: [equipmentId], references: [id], onDelete: SetNull)
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+}
+
+model Maintenance {
+  id              String            @id @default(uuid())
+  type            MaintenanceType
+  status          MaintenanceStatus @default(PLANNED)
+  scheduledAt     DateTime
+  performedAt     DateTime?
+  reportPdfUrl    String?
+  clientId        String
+  equipmentId     String?
+  assignedUserId  String?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+}
+
+model KpiTargetSettings {
+  id      String @id @default("default")
+  gti     Int    @default(90)
+  sla     Int    @default(90)
+  p1Gti   Int    @default(95)
+  p1Sla   Int    @default(95)
+  p2Gti   Int    @default(90)
+  p2Sla   Int    @default(90)
+  p3Gti   Int    @default(85)
+  p3Sla   Int    @default(85)
+}
